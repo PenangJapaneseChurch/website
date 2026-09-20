@@ -1,5 +1,6 @@
 ---
 import { getEmDashCollection } from "emdash";
+import { Image } from "emdash/ui";
 import Base from "../layouts/Base.astro";
 
 const { entries: staff } = await getEmDashCollection("staff", {
@@ -57,7 +58,7 @@ const { entries: staff } = await getEmDashCollection("staff", {
 							<div class="staff-card">
 								{person.data.photo && (
 									<div class="staff-photo">
-										<img src={person.data.photo} alt={person.data.name} />
+										<Image image={person.data.photo} alt={person.data.name} />
 									</div>
 								)}
 								<div class="staff-info">
@@ -156,6 +157,7 @@ const { entries: staff } = await getEmDashCollection("staff", {
 		font-size: var(--font-size-sm);
 		color: var(--color-muted);
 		line-height: var(--leading-relaxed);
+		white-space: pre-line;
 	}
 
 	.amen {
