@@ -65,7 +65,14 @@ const { entries: staff } = await getEmDashCollection("staff", {
 									<h3 class="staff-name">{person.data.name}</h3>
 									<p class="staff-role">{person.data.role}</p>
 									{person.data.bio && (
-										<p class="staff-bio">{person.data.bio}</p>
+										<div class="staff-bio">
+											{person.data.bio
+												.split(/\r?\n/)
+												.filter((line) => line.trim() !== "")
+												.map((line) => (
+													<p class="staff-bio-line">{line}</p>
+												))}
+										</div>
 									)}
 								</div>
 							</div>
@@ -158,11 +165,14 @@ const { entries: staff } = await getEmDashCollection("staff", {
 		font-size: var(--font-size-base);
 		color: var(--color-muted);
 		line-height: 1.8;
-		white-space: pre-line;
-		padding-left: 1.1em;
-		text-indent: -1.1em;
 		word-break: auto-phrase;
 		line-break: strict;
+	}
+
+	.staff-bio-line {
+		margin: 0;
+		padding-left: 1.1em;
+		text-indent: -1.1em;
 	}
 
 	.amen {
