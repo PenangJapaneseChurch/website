@@ -14,6 +14,9 @@ data.db
 # Wrangler local cache
 .wrangler/
 
+# EmDash generated type declarations
+emdash-env.d.ts
+
 # Logs
 logs
 *.log
