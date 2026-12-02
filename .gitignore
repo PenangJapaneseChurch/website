@@ -17,6 +17,9 @@ data.db
 # EmDash generated type declarations
 emdash-env.d.ts
 
+# Local API tokens (never commit)
+.api_token*
+
 # Logs
 logs
 *.log
