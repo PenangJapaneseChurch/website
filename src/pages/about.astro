@@ -6,6 +6,38 @@ import Base from "../layouts/Base.astro";
 const { entries: staff } = await getEmDashCollection("staff", {
 	orderBy: { sort_order: "asc" },
 });
+
+// 教会紹介・使徒信条は管理画面（about コレクション）で編集する。
+// CMS が空のときは従来の文章にフォールバックして表示を欠けさせない。
+const { entries: aboutEntries } = await getEmDashCollection("about", { limit: 1 });
+const about = (aboutEntries?.[0]?.data ?? {}) as Record<string, any>;
+
+const FALLBACK_INTRO = [
+	"ペナン日本人教会（Penang Japanese Church）は、マレーシア・ペナン島にあるプロテスタント教会です。日本語での礼拝を守り、ペナンにお住まいの日本人、そしてペナンを訪れる方々に開かれた教会を目指しています。",
+	"毎週日曜日の礼拝では、聖書のメッセージに耳を傾け、賛美を捧げ、祈りの時を持っています。礼拝後には交わりの時間も設けています。",
+].join("\n\n");
+
+const FALLBACK_CREED = [
+	"私は天地の造り主、全能の父なる神を信じます。",
+	"私はその独り子、私たちの主、イエス・キリストを信じます。\n主は聖霊によりてやどり、おとめマリヤより生まれ、ポンテオ・ピラトのもとに苦しみを受け、十字架につけられ、死んで葬られ、よみにくだり、三日目に死人の内よみがえり、天にのぼられました。\nそして全能の父なる神の右に座しておられます。\nそこから来られて、生きている者と死んでいる者を審かれます。",
+	"私は聖霊を信じ、聖なる公同の教会、聖徒の交わり、罪のゆるし、からだのよみがえり、永遠の命を信じます。",
+].join("\n\n");
+
+const introHeading = about.intro_heading || "ペナン日本人教会について";
+const introBody = about.intro_body || FALLBACK_INTRO;
+const creedHeading = about.creed_heading || "使徒信条";
+const creedBody = about.creed_body || FALLBACK_CREED;
+// boolean は DB では 0/1 で返るため、未設定(null/undefined)のときだけ true にする
+const amenRaw = about.amen_visible;
+const showAmen = amenRaw === undefined || amenRaw === null ? true : Boolean(amenRaw);
+
+// 空行 = 段落区切り、単一改行 = そのまま改行（<br>）として描画する
+const toParagraphs = (text: string) =>
+	text
+		.split(/\n{2,}/)
+		.map((paragraph) => paragraph.trim())
+		.filter(Boolean)
+		.map((paragraph) => paragraph.split("\n"));
 ---
 
 <Base title="教会について — ペナン日本人教会" description="ペナン日本人教会の紹介、信仰告白、スタッフ紹介。">
@@ -13,40 +45,35 @@ const { entries: staff } = await getEmDashCollection("staff", {
 		<div class="section-inner">
 			<h1 class="page-title">教会について</h1>
 
-			<!-- Church History & Vision -->
+			<!-- Church History & Vision (CMS: about collection) -->
 			<div class="content-block">
-				<h2>ペナン日本人教会について</h2>
-				<p>
-					ペナン日本人教会（Penang Japanese Church）は、マレーシア・ペナン島にあるプロテスタント教会です。
-					日本語での礼拝を守り、ペナンにお住まいの日本人、そしてペナンを訪れる方々に
-					開かれた教会を目指しています。
-				</p>
-				<p>
-					毎週日曜日の礼拝では、聖書のメッセージに耳を傾け、賛美を捧げ、
-					祈りの時を持っています。礼拝後には交わりの時間も設けています。
-				</p>
+				<h2>{introHeading}</h2>
+				{toParagraphs(introBody).map((lines) => (
+					<p>
+						{lines.map((line, i) => (
+							<>
+								{i > 0 && <br />}
+								{line}
+							</>
+						))}
+					</p>
+				))}
 			</div>
 
-			<!-- Statement of Faith -->
+			<!-- Statement of Faith (CMS: about collection) -->
 			<div class="content-block">
-				<h2>使徒信条</h2>
-				<p>
-					私は天地の造り主、全能の父なる神を信じます。
-				</p>
-				<p>
-					私はその独り子、私たちの主、イエス・キリストを信じます。<br/>
-					主は聖霊によりてやどり、おとめマリヤより生まれ、
-					ポンテオ・ピラトのもとに苦しみを受け、十字架につけられ、
-					死んで葬られ、よみにくだり、三日目に死人の内よみがえり、
-					天にのぼられました。<br/>
-					そして全能の父なる神の右に座しておられます。<br/>
-					そこから来られて、生きている者と死んでいる者を審かれます。
-				</p>
-				<p>
-					私は聖霊を信じ、聖なる公同の教会、聖徒の交わり、
-					罪のゆるし、からだのよみがえり、永遠の命を信じます。
-				</p>
-				<p class="amen">アーメン</p>
+				<h2>{creedHeading}</h2>
+				{toParagraphs(creedBody).map((lines) => (
+					<p>
+						{lines.map((line, i) => (
+							<>
+								{i > 0 && <br />}
+								{line}
+							</>
+						))}
+					</p>
+				))}
+				{showAmen && <p class="amen">アーメン</p>}
 			</div>
 
 			<!-- Staff -->
