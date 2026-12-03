@@ -12,6 +12,17 @@ const { entries: allSermons } = await getEmDashCollection("sermons", {
 		<div class="section-inner">
 			<h1 class="page-title">礼拝</h1>
 
+			<!-- 礼拝のご案内（一次情報。構造化データと同じ内容をここに置く） -->
+			<div class="worship-guide">
+				<h2>礼拝のご案内</h2>
+				<p>日時：毎週日曜日 午前10:30〜12:00</p>
+				<p>場所：Twin Towers Condominium, Tanjung Bungah, Penang</p>
+				<p>言語：日本語</p>
+				<p>
+					礼拝はコンドミニアム内の会場で行っています。初めてお越しの方は事前に<a href="/contact">お問い合わせ</a>ください。
+				</p>
+			</div>
+
 			{allSermons.length === 0 ? (
 				<p class="empty">礼拝はまだありません。</p>
 			) : (
@@ -62,6 +73,30 @@ const { entries: allSermons } = await getEmDashCollection("sermons", {
 		text-align: center;
 		margin-bottom: var(--spacing-12);
 	}
+	.worship-guide {
+		background: var(--color-surface);
+		border: 1px solid var(--color-border-subtle);
+		border-radius: var(--radius-lg);
+		padding: var(--spacing-8);
+		margin-bottom: var(--spacing-12);
+	}
+	.worship-guide h2 {
+		font-size: var(--font-size-lg);
+		font-weight: var(--font-weight-heading);
+		margin-bottom: var(--spacing-3);
+	}
+	.worship-guide p {
+		font-size: var(--font-size-base);
+		line-height: var(--leading-relaxed);
+		color: var(--color-text-secondary);
+		margin-bottom: var(--spacing-1);
+	}
+	.worship-guide p:last-child {
+		margin-top: var(--spacing-3);
+		margin-bottom: 0;
+	}
+	.worship-guide a { color: var(--color-brand); }
+
 	.sermons-list {
 		display: flex;
 		flex-direction: column;
