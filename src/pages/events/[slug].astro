@@ -1,5 +1,6 @@
 ---
 import { getEmDashEntry, getEmDashCollection } from "emdash";
+import { Image } from "emdash/ui";
 import Base from "../../layouts/Base.astro";
 
 export async function getStaticPaths() {
@@ -12,6 +13,20 @@ export async function getStaticPaths() {
 const { slug } = Astro.params;
 const { entry } = await getEmDashEntry("events", slug);
 if (!entry) return Astro.redirect("/events");
+
+const fmtDate = (value) =>
+	new Date(value).toLocaleDateString("ja-JP", {
+		year: "numeric", month: "long", day: "numeric", weekday: "short"
+	});
+
+const fmtTime = (value) => {
+	const d = new Date(value);
+	const h = d.getHours();
+	const m = String(d.getMinutes()).padStart(2, "0");
+	const ampm = h < 12 ? "AM" : "PM";
+	const h12 = h % 12 === 0 ? 12 : h % 12;
+	return `${h12}:${m} ${ampm}`;
+};
 ---
 
 <Base title={`${entry.data.title} — ペナン日本人教会`} description={entry.data.description}>
@@ -19,28 +34,55 @@ if (!entry) return Astro.redirect("/events");
 		<div class="section-inner">
 			<header class="article-header">
 				<h1 class="article-title">{entry.data.title}</h1>
-				<div class="article-meta">
-					{entry.data.date && (
-						<time>
-							{new Date(entry.data.date).toLocaleDateString("ja-JP", {
-								year: "numeric", month: "long", day: "numeric"
-							})}
-							{entry.data.end_date && (
-								<> 〜 {new Date(entry.data.end_date).toLocaleDateString("ja-JP", {
-									year: "numeric", month: "long", day: "numeric"
-								})}</>
-							)}
-						</time>
-					)}
-					{entry.data.location && (
-						<span class="article-location">{entry.data.location}</span>
-					)}
-				</div>
 			</header>
+
+			{entry.data.image && (
+				<figure class="event-hero">
+					<Image image={entry.data.image} alt={entry.data.title} />
+				</figure>
+			)}
+
+			<dl class="event-meta">
+				{entry.data.date && (
+					<div class="event-meta-row">
+						<dt>日時</dt>
+						<dd>
+							<time class="event-when" datetime={entry.data.date}>
+								<span class="event-when-date">{fmtDate(entry.data.date)}</span>
+								<span class="event-when-time">
+									{fmtTime(entry.data.date)}
+									{entry.data.end_date ? ` 〜 ${fmtTime(entry.data.end_date)}` : ""}
+								</span>
+							</time>
+						</dd>
+					</div>
+				)}
+				{entry.data.location && (
+					<div class="event-meta-row">
+						<dt>場所</dt>
+						<dd>
+							{entry.data.map_url ? (
+								<a
+									class="event-map-link"
+									href={entry.data.map_url}
+									target="_blank"
+									rel="noopener noreferrer"
+								>{entry.data.location}</a>
+							) : (
+								entry.data.location
+							)}
+						</dd>
+					</div>
+				)}
+			</dl>
 
 			{entry.data.description && (
 				<div class="article-body">
-					<p>{entry.data.description}</p>
+					{entry.data.description
+						.split(/\n{2,}/)
+						.map((para) => para.trim())
+						.filter(Boolean)
+						.map((para) => <p>{para}</p>)}
 				</div>
 			)}
 
@@ -50,6 +92,72 @@ if (!entry) return Astro.redirect("/events");
 		</div>
 	</article>
 </Base>
+
+<style is:global>
+	.event-lightbox {
+		position: fixed;
+		inset: 0;
+		z-index: 100;
+		background: rgba(0, 0, 0, 0.92);
+		display: flex;
+		align-items: flex-start;
+		justify-content: center;
+		padding: 0;
+		overflow: auto;
+		cursor: zoom-out;
+	}
+	.event-lightbox img {
+		width: 50vw;
+		height: auto;
+		max-width: none;
+		max-height: none;
+		display: block;
+		margin: 0 auto;
+	}
+	@media (max-width: 640px) {
+		.event-lightbox img {
+			width: 92vw;
+		}
+	}
+	body.lightbox-open {
+		overflow: hidden;
+	}
+</style>
+
+<script>
+	const heroImg = document.querySelector(".event-hero img");
+	if (heroImg) {
+		heroImg.addEventListener("click", () => {
+			let src = heroImg.currentSrc || heroImg.src;
+			if (heroImg.srcset) {
+				const largest = heroImg.srcset
+					.split(",")
+					.map((s) => s.trim().split(/\s+/))
+					.filter((p) => p[0])
+					.sort((a, b) => (parseInt(b[1] || "0", 10) || 0) - (parseInt(a[1] || "0", 10) || 0))[0];
+				if (largest) src = largest[0];
+			}
+			const overlay = document.createElement("div");
+			overlay.className = "event-lightbox";
+			const big = document.createElement("img");
+			big.src = src;
+			big.alt = heroImg.alt || "";
+			overlay.appendChild(big);
+			document.body.appendChild(overlay);
+			document.body.classList.add("lightbox-open");
+			const close = () => {
+				overlay.remove();
+				document.body.classList.remove("lightbox-open");
+				document.removeEventListener("keydown", onKey);
+			};
+			const onKey = (e) => {
+				if (e.key === "Escape") close();
+			};
+			overlay.addEventListener("click", close);
+			document.addEventListener("keydown", onKey);
+		});
+	}
+</script>
 
 <style>
 	.section-inner {
@@ -80,6 +188,64 @@ if (!entry) return Astro.redirect("/events");
 		font-size: var(--font-size-lg);
 		line-height: var(--leading-relaxed);
 		margin-bottom: var(--spacing-6);
+	}
+	.event-meta {
+		margin: 0 0 var(--spacing-8);
+		padding: var(--spacing-5) 0;
+		border-top: 1px solid var(--color-border-subtle);
+		border-bottom: 1px solid var(--color-border-subtle);
+		font-size: var(--font-size-sm);
+	}
+	.event-meta-row {
+		display: flex;
+		gap: var(--spacing-4);
+		padding: var(--spacing-1) 0;
+	}
+	.event-meta dt {
+		flex: 0 0 3em;
+		color: var(--color-brand);
+		font-weight: 500;
+	}
+	.event-meta dd {
+		margin: 0;
+		color: var(--color-text);
+	}
+	.event-map-link {
+		color: var(--color-brand);
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+	.event-map-link:hover {
+		color: var(--color-brand-hover);
+	}
+	.event-when {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--spacing-3);
+	}
+	.event-when-date {
+		color: var(--color-text);
+	}
+	.event-when-time {
+		font-weight: 600;
+		color: var(--color-text);
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.02em;
+	}
+	.event-hero {
+		margin: 0 0 var(--spacing-8);
+		display: flex;
+		justify-content: center;
+	}
+	.event-hero :global(img) {
+		width: auto;
+		max-width: 100%;
+		max-height: 80vh;
+		height: auto;
+		display: block;
+		border-radius: 12px;
+		cursor: zoom-in;
 	}
 	.article-footer {
 		margin-top: var(--spacing-12);

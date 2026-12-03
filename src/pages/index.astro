@@ -7,7 +7,7 @@ import { resolveBlogSiteIdentity } from "../utils/site-identity";
 const [{ entries: sermons }, { entries: news }, { entries: events }, settings] = await Promise.all([
 	getEmDashCollection("sermons", { orderBy: { date: "desc" }, limit: 1 }),
 	getEmDashCollection("news", { orderBy: { date: "desc" }, limit: 3 }),
-	getEmDashCollection("events", { orderBy: { date: "asc" }, limit: 3 }),
+	getEmDashCollection("events", { orderBy: { date: "desc" }, limit: 3 }),
 	getSiteSettings(),
 ]);
 const { siteTitle, siteTagline } = resolveBlogSiteIdentity(settings);
@@ -122,7 +122,7 @@ const latestSermon = sermons[0] ?? null;
 	{events.length > 0 && (
 		<section class="upcoming-events">
 			<div class="section-inner">
-				<h2 class="section-heading">今後のイベント</h2>
+				<h2 class="section-heading">イベント</h2>
 				<div class="events-grid">
 					{events.map((item) => (
 						<article class="event-card">
