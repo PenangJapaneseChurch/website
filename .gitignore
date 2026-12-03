@@ -19,6 +19,7 @@ emdash-env.d.ts
 
 # Local API tokens (never commit)
 .api_token*
+.gh_token
 
 # Logs
 logs
