@@ -50,6 +50,13 @@ const fullTitle = cleanTitle.includes(siteTitleJa)
 const siteTaglineJa = siteTagline.includes("|") ? siteTagline.split("|")[0].trim() : siteTagline;
 const siteTaglineEn = siteTagline.includes("|") ? siteTagline.split("|")[1].trim() : "";
 
+// canonical / OGP の既定値（G-04・G-05）
+// - canonical: リクエストの origin を使う（本番とプレビューで自動的に正しくなる）
+// - og:image : サイト共通の既定画像。ページから image を渡された場合はそちらを優先
+const siteOrigin = Astro?.url?.origin ?? "https://penang.japanesechurch.workers.dev";
+const canonicalUrl = canonical ?? new URL(Astro.url.pathname, siteOrigin).href;
+const ogImageUrl = image ?? new URL("/images/ogp-worship.jpg", siteOrigin).href;
+
 // Build public page context for plugin contributions
 // SEO data is passed here and rendered securely by EmDashHead
 const pageCtx = createPublicPageContext({
@@ -59,10 +66,10 @@ const pageCtx = createPublicPageContext({
 	title: fullTitle,
 	pageTitle: pageTitle ?? title,
 	description,
-	canonical,
-	image,
+	canonical: canonicalUrl,
+	image: ogImageUrl,
 	content,
-	seo: { ogImage: image, robots },
+	seo: { ogImage: ogImageUrl, robots },
 	articleMeta: { publishedTime, modifiedTime, author },
 	siteName: siteTitle,
 });
@@ -81,6 +88,11 @@ const isLoggedIn = !!Astro.locals.user;
 		<Font cssVariable="--font-mono" />
 		<title>{fullTitle}</title>
 		<EmDashHead page={pageCtx} />
+		<!-- OGP 補助情報（EmDashHead は og:image 本体までを出力する） -->
+		<meta property="og:locale" content="ja_JP" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="ペナン日本人教会の礼拝の様子" />
 		<script is:inline>
 			// Apply an explicit theme choice immediately to prevent flash.
 			// With no cookie, color-scheme: light dark follows the OS.
