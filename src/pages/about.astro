@@ -1,17 +1,10 @@
 ---
 import { getEmDashCollection } from "emdash";
-import { Image } from "emdash/ui";
 import Base from "../layouts/Base.astro";
 
 const { entries: staff } = await getEmDashCollection("staff", {
 	orderBy: { sort_order: "asc" },
 });
-
-// スタッフ写真の原本URL（クリックで全画面表示するときに使う）
-const originalPhotoUrl = (photo: any): string | null => {
-	const key = photo?.meta?.storageKey;
-	return key ? `/_emdash/api/media/file/${key}` : null;
-};
 
 // 教会紹介・使徒信条は管理画面（about コレクション）で編集する。
 // CMS が空のときは従来の文章にフォールバックして表示を欠けさせない。
@@ -46,7 +39,7 @@ const toParagraphs = (text: string) =>
 		.map((paragraph) => paragraph.split("\n"));
 ---
 
-<Base title="教会について — ペナン日本人教会" description="ペナン日本人教会の紹介、信仰告白、スタッフ紹介。">
+<Base title="教会について — ペナン日本人教会" description="ペナン日本人教会の紹介、信仰告白、牧師の紹介。">
 	<section class="page-section">
 		<div class="section-inner">
 			<h1 class="page-title">教会について</h1>
@@ -68,20 +61,6 @@ const toParagraphs = (text: string) =>
 			</div>
 
 
-			<!-- 礼拝の風景（使徒信条の上・クリックで拡大） -->
-			<figure class="page-photo">
-				<button class="page-photo-btn" type="button" data-full="/images/ogp-worship.jpg" aria-label="礼拝の風景を拡大表示">
-					<img
-						src="/images/ogp-worship.jpg"
-						alt="礼拝の様子（礼拝会場で説教する牧師）"
-						width="1200"
-						height="630"
-						loading="lazy"
-						decoding="async"
-					/>
-				</button>
-			</figure>
-
 			<!-- Statement of Faith (CMS: about collection) -->
 			<div class="content-block">
 				<h2>{creedHeading}</h2>
@@ -101,21 +80,10 @@ const toParagraphs = (text: string) =>
 			<!-- Staff -->
 			{staff.length > 0 && (
 				<div class="content-block">
-					<h2>スタッフ・役員</h2>
+					<h2>牧師紹介</h2>
 					<div class="staff-grid">
 						{staff.map((person) => (
 							<div class="staff-card">
-								{person.data.photo && (
-									<div
-										class="staff-photo"
-										data-full={originalPhotoUrl(person.data.photo)}
-										role="button"
-										tabindex="0"
-										aria-label={`${person.data.name} の写真を拡大表示`}
-									>
-										<Image image={person.data.photo} alt={person.data.name} />
-									</div>
-								)}
 								<div class="staff-info">
 									<h3 class="staff-name">{person.data.name}</h3>
 									<p class="staff-role">{person.data.role}</p>
@@ -153,33 +121,6 @@ const toParagraphs = (text: string) =>
 		margin-bottom: var(--spacing-12);
 	}
 
-	.page-photo {
-		margin: 0 0 var(--spacing-12);
-	}
-	.page-photo-btn {
-		display: block;
-		width: 100%;
-		padding: 0;
-		border: none;
-		background: none;
-		cursor: zoom-in;
-		border-radius: var(--radius-lg);
-		overflow: hidden;
-		/* 表示だけ横長バナーに（画像自体は加工しない）。上42px・下84pxを切る（ぼかし直前まで） */
-		aspect-ratio: 1200 / 504;
-	}
-	.page-photo-btn:focus-visible {
-		outline: 2px solid var(--color-brand);
-		outline-offset: 3px;
-	}
-	.page-photo-btn img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		/* 上42px（余白）・下84px＝ぼかし開始(y=552)の直前まで表示 */
-		object-position: center 33%;
-	}
 	.content-block {
 		margin-bottom: var(--spacing-12);
 	}
@@ -216,25 +157,6 @@ const toParagraphs = (text: string) =>
 		padding: var(--spacing-8);
 	}
 
-	.staff-photo {
-		flex-shrink: 0;
-		width: 140px;
-		height: 140px;
-		border-radius: 50%;
-		overflow: hidden;
-		background: var(--color-border-subtle);
-		cursor: zoom-in;
-	}
-	.staff-photo:focus-visible {
-		outline: 2px solid var(--color-brand);
-		outline-offset: 3px;
-	}
-	.staff-photo img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
 	.staff-info { flex: 1; min-width: 0; }
 
 	.staff-name {
@@ -267,29 +189,6 @@ const toParagraphs = (text: string) =>
 		font-weight: 600;
 	}
 
-	/* 全画面の写真表示（原本） */
-	:global(.photo-lightbox) {
-		position: fixed;
-		inset: 0;
-		z-index: 200;
-		background: rgba(0, 0, 0, 0.94);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		cursor: zoom-out;
-	}
-	:global(.photo-lightbox img) {
-		max-width: 100vw;
-		max-height: 100vh;
-		width: auto;
-		height: auto;
-		object-fit: contain;
-		display: block;
-	}
-	:global(body.photo-lightbox-open) {
-		overflow: hidden;
-	}
-
 	@media (max-width: 720px) {
 		.staff-card {
 			flex-direction: column;
@@ -297,46 +196,8 @@ const toParagraphs = (text: string) =>
 			text-align: center;
 			padding: var(--spacing-6);
 		}
-		.staff-photo { width: 96px; height: 96px; }
 		.staff-bio { text-align: left; }
 	}
 </style>
 
-<script>
-	const openPhoto = (trigger: HTMLElement) => {
-		const img = trigger.querySelector("img");
-		const full = trigger.dataset.full || img?.currentSrc || img?.src;
-		if (!full) return;
 
-		const overlay = document.createElement("div");
-		overlay.className = "photo-lightbox";
-		const big = document.createElement("img");
-		big.src = full;
-		big.alt = img?.alt || "";
-		overlay.appendChild(big);
-		document.body.appendChild(overlay);
-		document.body.classList.add("photo-lightbox-open");
-
-		const close = () => {
-			overlay.remove();
-			document.body.classList.remove("photo-lightbox-open");
-			document.removeEventListener("keydown", onKey);
-		};
-		const onKey = (e: KeyboardEvent) => {
-			if (e.key === "Escape") close();
-		};
-		overlay.addEventListener("click", close);
-		document.addEventListener("keydown", onKey);
-	};
-
-	document.querySelectorAll<HTMLElement>(".staff-photo, .page-photo-btn").forEach((el) => {
-		if (!el.querySelector("img")) return;
-		el.addEventListener("click", () => openPhoto(el));
-		el.addEventListener("keydown", (e) => {
-			if (e.key === "Enter" || e.key === " ") {
-				e.preventDefault();
-				openPhoto(el);
-			}
-		});
-	});
-</script>
