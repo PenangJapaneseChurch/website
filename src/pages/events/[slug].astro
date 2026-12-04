@@ -27,9 +27,68 @@ const fmtTime = (value) => {
 	const h12 = h % 12 === 0 ? 12 : h % 12;
 	return `${h12}:${m} ${ampm}`;
 };
+
+// ── Event 構造化データ（G-02）──
+// 方針：本文にある事実だけを出す。参加費は CMS で必須項目になるまで（G-12）offers を出さない。
+const siteOrigin = Astro.url.origin;
+const eventUrl = new URL(Astro.url.pathname, siteOrigin).href;
+
+// 保存値はマレーシア時間（UTC+8）のローカル時刻なので +08:00 を付ける
+const toIso = (value: string) => {
+	const s = String(value);
+	return /[+-]\d{2}:\d{2}$|Z$/.test(s) ? s : `${s}+08:00`;
+};
+
+const imageUrl = (() => {
+	const key = entry.data.image?.meta?.storageKey;
+	return key ? new URL(`/_emdash/api/media/file/${key}`, siteOrigin).href : undefined;
+})();
+
+// 「Twin Towers Condominium, Tanjung Bungah, Penang」を住所要素に分解する
+const place = (() => {
+	const raw = String(entry.data.location ?? "").trim();
+	if (!raw) return undefined;
+	const [name, locality, region] = raw.split(",").map((s) => s.trim());
+	return {
+		"@type": "Place",
+		name: name || raw,
+		address: {
+			"@type": "PostalAddress",
+			streetAddress: name || raw,
+			...(locality ? { addressLocality: locality } : {}),
+			...(region ? { addressRegion: region } : {}),
+			addressCountry: "MY",
+		},
+	};
+})();
+
+const descriptionText = String(entry.data.description ?? "")
+	.split(/\n{2,}/)[0]
+	?.trim();
+
+const eventJsonLd = {
+	"@context": "https://schema.org",
+	"@type": "Event",
+	name: entry.data.title,
+	...(descriptionText ? { description: descriptionText } : {}),
+	...(entry.data.date ? { startDate: toIso(entry.data.date) } : {}),
+	...(entry.data.end_date ? { endDate: toIso(entry.data.end_date) } : {}),
+	eventStatus: "https://schema.org/EventScheduled",
+	eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+	...(place ? { location: place } : {}),
+	...(imageUrl ? { image: [imageUrl] } : {}),
+	url: eventUrl,
+	inLanguage: "ja",
+	organizer: {
+		"@type": "Organization",
+		name: "ペナン日本人教会",
+		url: siteOrigin,
+	},
+};
 ---
 
 <Base title={`${entry.data.title} — ペナン日本人教会`} description={entry.data.description}>
+	<script type="application/ld+json" set:html={JSON.stringify(eventJsonLd)} />
 	<article class="page-section">
 		<div class="section-inner">
 			<header class="article-header">
