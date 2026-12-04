@@ -112,21 +112,32 @@ const isLoggedIn = !!Astro.locals.user;
 				"name": "ペナン日本人教会 | Penang Japanese Church",
 				"description": "マレーシア・ペナン島にあるプロテスタント日本人教会。毎週日曜日午前10時30分より日本語での礼拝を行っています。",
 				"url": "https://penang.japanesechurch.workers.dev",
+				"image": "https://penang.japanesechurch.workers.dev/images/ogp-worship.jpg",
+				"inLanguage": "ja",
 				"address": {
 					"@type": "PostalAddress",
+					"streetAddress": "Twin Towers Condominium",
 					"addressLocality": "Tanjung Bungah",
 					"addressRegion": "Penang",
+					"postalCode": "11200",
 					"addressCountry": "MY"
 				},
 				"geo": {
 					"@type": "GeoCoordinates",
-					"latitude": "5.46",
-					"longitude": "100.30"
+					"latitude": 5.4698983,
+					"longitude": 100.2757927
 				},
 				"sameAs": [
 					"https://www.facebook.com/groups/412402279749999/"
 				],
-				"openingHours": "Su 10:30-12:00"
+				"openingHoursSpecification": [
+					{
+						"@type": "OpeningHoursSpecification",
+						"dayOfWeek": "https://schema.org/Sunday",
+						"opens": "10:30",
+						"closes": "12:00"
+					}
+				]
 			}
 		</script>
 	</head>

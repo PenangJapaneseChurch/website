@@ -5,9 +5,58 @@ import Base from "../../layouts/Base.astro";
 const { entries: allSermons } = await getEmDashCollection("sermons", {
 	orderBy: { date: "desc" },
 });
+
+// 主日礼拝（毎週日曜 10:30〜12:00、マレーシア時間 UTC+8）の直近1回を Event として出す。
+// 定期 Event を1件で表現すると Google の仕様に合わないため、リクエスト時点で次の日曜を計算する。
+const MY_OFFSET_MS = 8 * 60 * 60 * 1000;
+const myNow = new Date(Date.now() + MY_OFFSET_MS);
+let daysAhead = (7 - myNow.getUTCDay()) % 7;
+// 日曜でも 12:00 を過ぎていれば翌週にする
+if (daysAhead === 0 && myNow.getUTCHours() >= 12) daysAhead = 7;
+const startUTC = new Date(
+	Date.UTC(myNow.getUTCFullYear(), myNow.getUTCMonth(), myNow.getUTCDate() + daysAhead, 10, 30),
+);
+const endUTC = new Date(startUTC.getTime() + 90 * 60 * 1000);
+const fmtMY = (d: Date) => {
+	const p = (n: number) => String(n).padStart(2, "0");
+	return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}T${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:00+08:00`;
+};
+
+const worshipEventJsonLd = {
+	"@context": "https://schema.org",
+	"@type": "Event",
+	name: "主日礼拝（ペナン日本人教会）",
+	description:
+		"毎週日曜日の午前10時30分から12時まで、日本語で礼拝を行っています。初めての方は事前にお問い合わせください。",
+	startDate: fmtMY(startUTC),
+	endDate: fmtMY(endUTC),
+	eventStatus: "https://schema.org/EventScheduled",
+	eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+	isAccessibleForFree: true,
+	inLanguage: "ja",
+	url: "https://penang.japanesechurch.workers.dev/sermons",
+	location: {
+		"@type": "Place",
+		name: "Twin Towers Condominium",
+		address: {
+			"@type": "PostalAddress",
+			streetAddress: "Twin Towers Condominium",
+			addressLocality: "Tanjung Bungah",
+			addressRegion: "Penang",
+			postalCode: "11200",
+			addressCountry: "MY",
+		},
+	},
+	organizer: {
+		"@type": "Church",
+		name: "ペナン日本人教会",
+		url: "https://penang.japanesechurch.workers.dev",
+	},
+};
 ---
 
 <Base title="礼拝 — ペナン日本人教会" description="ペナン日本人教会の週替わり礼拝一覧。">
+	<script type="application/ld+json" set:html={JSON.stringify(worshipEventJsonLd)} />
 	<section class="page-section">
 		<div class="section-inner">
 			<h1 class="page-title">礼拝</h1>
